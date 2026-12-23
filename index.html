@@ -1,0 +1,1792 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal BIM — Metro de Bogotá</title>
+    <!-- Tailwind CSS por CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fuente Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Iconos Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 35%, #0369a1 72%, #0f172a 100%);
+            background-attachment: fixed;
+            min-height: 100vh;
+            color: #0f172a;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.65);
+            box-shadow: 0 20px 45px -12px rgba(2, 132, 199, 0.25);
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.84);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.72);
+            border-radius: 1rem;
+            box-shadow: 0 8px 24px -6px rgba(15, 23, 42, 0.12);
+            transition: all 0.2s ease;
+        }
+        .glass-card-hover:hover {
+            background: rgba(255, 255, 255, 0.97);
+            transform: translateY(-2px);
+            box-shadow: 0 14px 28px -8px rgba(2, 132, 199, 0.28);
+        }
+        .section-divider {
+            height: 1px;
+            background: linear-gradient(90deg, rgba(255,255,255,0.68) 0%, rgba(255,255,255,0.08) 100%);
+        }
+        /* Estilos para secciones arrastrables y colapsables */
+        .modal-section {
+            transition: box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
+        }
+        .modal-section.dragging {
+            opacity: 0.45;
+            transform: scale(0.99);
+        }
+        .modal-section.drag-over {
+            outline: 2px dashed #0284c7;
+            outline-offset: 2px;
+        }
+        .modal-section-header {
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .section-chevron {
+            transition: transform 0.22s ease;
+        }
+        .modal-section.is-collapsed .section-chevron {
+            transform: rotate(-90deg);
+        }
+        .modal-section.is-collapsed .modal-section-body {
+            display: none;
+        }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.05); border-radius: 999px; }
+        ::-webkit-scrollbar-thumb { background: rgba(14, 165, 233, 0.45); border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(2, 132, 199, 0.7); }
+    </style>
+</head>
+<body class="antialiased selection:bg-sky-200 selection:text-sky-900">
+
+    <!-- CONTENEDOR PRINCIPAL -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8">
+
+        <!-- 1. HEADER GLASSMORPHISM -->
+        <header class="glass-panel rounded-3xl p-5 sm:p-7 space-y-5">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-sky-500 to-blue-700 text-white flex items-center justify-center shadow-lg shadow-sky-500/30 shrink-0">
+                        <i data-lucide="train-front" class="w-7 h-7"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Portal BIM — Metro de Bogotá</h1>
+                        <p class="text-xs sm:text-sm text-slate-600 font-medium">Accesos directos por Estación (E1–E16) y Zonas del Depot</p>
+                        <p class="text-[11px] text-sky-700 font-semibold mt-0.5">Uso interno de coordinación · Guardado automático en este navegador</p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button id="openManageModalBtn" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white text-xs sm:text-sm font-bold shadow-md shadow-indigo-500/25 inline-flex items-center gap-2 transition cursor-pointer">
+                        <i data-lucide="settings-2" class="w-4 h-4"></i>
+                        Gestión / Editar Links
+                    </button>
+                    <button id="openContactsModalBtn" class="px-4 py-2.5 rounded-xl bg-white hover:bg-sky-50 text-slate-800 border border-slate-200 text-xs sm:text-sm font-bold shadow-sm inline-flex items-center gap-2 transition cursor-pointer">
+                        <i data-lucide="users" class="w-4 h-4 text-sky-600"></i>
+                        Contactos
+                    </button>
+                </div>
+            </div>
+
+            <!-- BUSCADOR RÁPIDO -->
+            <div class="relative">
+                <i data-lucide="search" class="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                <input id="globalSearchInput" type="text" placeholder="Buscar por estación (E1–E16), zona del Depot (101–113, 900PADP, SET), código o palabra clave..." class="w-full pl-12 pr-10 py-3.5 rounded-2xl bg-white/95 border border-sky-200/80 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500 shadow-inner">
+                <button id="clearSearchBtn" class="hidden absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer" title="Limpiar búsqueda">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- RESULTADOS DE BÚSQUEDA -->
+        <section id="searchResultsSection" class="hidden space-y-3">
+            <div class="flex items-center gap-3">
+                <h2 class="text-sm sm:text-base font-bold text-white tracking-wide drop-shadow-sm shrink-0 inline-flex items-center gap-2">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    Resultados de búsqueda
+                </h2>
+                <div class="section-divider flex-1"></div>
+            </div>
+            <div id="searchResultsGrid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3"></div>
+        </section>
+
+        <!-- 2. DOCUMENTOS RECTORES DEL PROYECTO (3 TARJETAS) -->
+        <section class="space-y-3">
+            <div class="flex items-center gap-3">
+                <h2 class="text-sm sm:text-base font-bold text-white tracking-wide drop-shadow-sm shrink-0 inline-flex items-center gap-2">
+                    <i data-lucide="book-open-check" class="w-4 h-4"></i>
+                    Documentos Rectores del Proyecto
+                </h2>
+                <div class="section-divider flex-1"></div>
+            </div>
+            <div id="globalDocsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+        </section>
+
+        <!-- 3. FAVORITOS / FIJADOS -->
+        <section id="favoritesSection" class="space-y-3">
+            <div class="flex items-center gap-3">
+                <h2 class="text-sm sm:text-base font-bold text-white tracking-wide drop-shadow-sm shrink-0 inline-flex items-center gap-2">
+                    <i data-lucide="star" class="w-4 h-4 fill-amber-300 text-amber-300"></i>
+                    Favoritos / Fijados
+                </h2>
+                <div class="section-divider flex-1"></div>
+            </div>
+            <div id="favoritesGrid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-3"></div>
+        </section>
+
+        <!-- 4. LAS 16 ESTACIONES (E1–E16) -->
+        <section class="space-y-3">
+            <div class="flex items-center gap-3">
+                <h2 class="text-sm sm:text-base font-bold text-white tracking-wide drop-shadow-sm shrink-0 inline-flex items-center gap-2">
+                    <i data-lucide="map-pin" class="w-4 h-4"></i>
+                    Estaciones Línea 1 (E1 – E16)
+                </h2>
+                <div class="section-divider flex-1"></div>
+            </div>
+            <div id="stationsGrid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-3"></div>
+        </section>
+
+        <!-- 5. ZONAS DEL DEPOT (101–113, 900PADP, SET) -->
+        <section class="space-y-3">
+            <div class="flex items-center gap-3">
+                <h2 class="text-sm sm:text-base font-bold text-white tracking-wide drop-shadow-sm shrink-0 inline-flex items-center gap-2">
+                    <i data-lucide="warehouse" class="w-4 h-4"></i>
+                    Zonas del Depot (101–113, 900PADP, SET)
+                </h2>
+                <div class="section-divider flex-1"></div>
+            </div>
+            <div id="depotGrid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-3"></div>
+        </section>
+
+        <footer class="text-center text-xs text-white/80 py-4">
+            Portal BIM — Metro de Bogotá · Uso interno · v7
+        </footer>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL DETALLE DE ESTACIÓN / ZONA DEL DEPOT                                -->
+    <!-- ========================================================================= -->
+    <div id="locationModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/65 backdrop-blur-sm">
+        <div class="bg-white w-full max-w-5xl max-h-[93vh] rounded-3xl shadow-2xl flex flex-col overflow-hidden border border-white/60">
+
+            <!-- ENCABEZADO DEL MODAL -->
+            <div class="px-5 sm:px-6 py-4 bg-gradient-to-r from-sky-50 to-indigo-50 border-b border-slate-200/80 flex items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div id="modalLocBadge" class="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-500 to-blue-700 text-white font-extrabold text-sm flex items-center justify-center shadow shrink-0">E1</div>
+                    <div class="min-w-0">
+                        <h3 id="modalLocTitle" class="text-lg sm:text-xl font-extrabold text-slate-900 truncate">Estación E1</h3>
+                        <p class="text-[11px] text-slate-500 hidden sm:block">Haz clic en cualquier título para minimizar/expandir · Usa ↑ ↓ o arrastra para reordenar</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <button type="button" onclick="restoreDefaultSectionOrder()" class="px-2.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer" title="Restaurar orden predeterminado de secciones">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                        <span class="hidden md:inline">Restaurar orden</span>
+                    </button>
+                    <button type="button" onclick="toggleAllSections(false)" class="p-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 transition cursor-pointer" title="Expandir todas las secciones">
+                        <i data-lucide="unfold-vertical" class="w-4 h-4"></i>
+                    </button>
+                    <button type="button" onclick="toggleAllSections(true)" class="p-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 transition cursor-pointer" title="Minimizar todas las secciones">
+                        <i data-lucide="fold-vertical" class="w-4 h-4"></i>
+                    </button>
+                    <button id="modalFavBtn" onclick="toggleFavoriteFromModal()" class="p-2.5 rounded-xl bg-white border border-slate-200 hover:bg-amber-50 text-slate-400 transition cursor-pointer" title="Fijar en favoritos">
+                        <i data-lucide="star" class="w-4 h-4"></i>
+                    </button>
+                    <button id="modalEditLinksBtn" class="px-3 py-2 rounded-xl bg-white border border-indigo-200 hover:bg-indigo-50 text-indigo-700 text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer">
+                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">Editar links</span>
+                    </button>
+                    <button onclick="closeLocationModal()" class="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 transition cursor-pointer" title="Cerrar">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- CUERPO SCROLLEABLE CON SECCIONES REORDENABLES Y COLAPSABLES -->
+            <div id="modalSectionsContainer" class="p-5 sm:p-6 overflow-y-auto space-y-4 flex-1 bg-slate-50/60">
+
+                <!-- SECCIÓN: IMAGEN DE REFERENCIA / VISUALIZACIÓN -->
+                <div data-section-id="imagenRef" draggable="true" class="modal-section bg-white rounded-2xl border border-teal-200/90 shadow-sm overflow-hidden">
+                    <div class="modal-section-header px-4 sm:px-5 py-3.5 flex items-center justify-between gap-2 cursor-pointer hover:bg-teal-50/50 transition" onclick="toggleSectionCollapse('imagenRef')">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <i data-lucide="grip-vertical" class="w-4 h-4 text-slate-300 shrink-0 cursor-grab" title="Arrastrar para reordenar"></i>
+                            <div class="w-8 h-8 rounded-xl bg-teal-600 text-white flex items-center justify-center shrink-0">
+                                <i data-lucide="image" class="w-4 h-4"></i>
+                            </div>
+                            <h4 class="text-xs sm:text-sm font-extrabold uppercase tracking-wide text-slate-900 truncate">Imagen de Referencia / Visualización</h4>
+                            <span id="refImgStatusBadge" class="hidden sm:inline-flex px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200 text-[10px] font-bold shrink-0">Sin imagen</span>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
+                            <button type="button" onclick="moveSection('imagenRef', -1)" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100 cursor-pointer" title="Subir sección">
+                                <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" onclick="moveSection('imagenRef', 1)" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100 cursor-pointer" title="Bajar sección">
+                                <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" onclick="toggleSectionCollapse('imagenRef')" class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer" title="Minimizar / Expandir">
+                                <i data-lucide="chevron-down" class="section-chevron w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="modal-section-body px-4 sm:px-5 pb-4 sm:pb-5 pt-1 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <p class="text-[11px] text-slate-500">Imagen visual simple de esta estación/zona. Haz clic sobre ella para ampliarla.</p>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" onclick="toggleInlineForm('refImgUrlForm')" class="px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 text-xs font-bold inline-flex items-center gap-1 cursor-pointer">
+                                    <i data-lucide="link" class="w-3.5 h-3.5"></i> Por URL
+                                </button>
+                                <label class="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer shadow-sm">
+                                    <i data-lucide="upload" class="w-3.5 h-3.5"></i> Subir imagen
+                                    <input id="refImgFileInput" type="file" accept="image/*" onchange="handleRefImageUpload(event)" class="hidden">
+                                </label>
+                                <button id="refImgDeleteBtn" type="button" onclick="deleteRefImage()" class="hidden px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold inline-flex items-center gap-1 cursor-pointer">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Quitar
+                                </button>
+                            </div>
+                        </div>
+
+                        <form id="refImgUrlForm" onsubmit="saveRefImageByUrl(event)" class="hidden p-3 rounded-xl bg-teal-50/60 border border-teal-200 flex flex-col sm:flex-row gap-2">
+                            <input id="refImgUrlInput" type="url" required placeholder="https://.../imagen-estacion.jpg" class="flex-1 px-3 py-2 rounded-lg border border-teal-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-400">
+                            <button type="submit" class="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold cursor-pointer shrink-0">Guardar URL</button>
+                        </form>
+
+                        <div id="refImgPreviewBox" class="rounded-2xl border border-dashed border-teal-200 bg-slate-50/80 overflow-hidden flex items-center justify-center min-h-[140px]"></div>
+                    </div>
+                </div>
+
+                <!-- SECCIÓN: AVANCE SEMANAL -->
+                <div data-section-id="avanceSemanal" draggable="true" class="modal-section bg-white rounded-2xl border border-emerald-200/90 shadow-sm overflow-hidden">
+                    <div class="modal-section-header px-4 sm:px-5 py-3.5 flex items-center justify-between gap-2 cursor-pointer hover:bg-emerald-50/50 transition" onclick="toggleSectionCollapse('avanceSemanal')">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <i data-lucide="grip-vertical" class="w-4 h-4 text-slate-300 shrink-0 cursor-grab" title="Arrastrar para reordenar"></i>
+                            <div class="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                                <i data-lucide="calendar-check-2" class="w-4 h-4"></i>
+                            </div>
+                            <h4 class="text-xs sm:text-sm font-extrabold uppercase tracking-wide text-slate-900 truncate">Avance Semanal (Registro histórico semana a semana)</h4>
+                            <span id="weeklyCountBadge" class="hidden sm:inline-flex px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold shrink-0">0 registros</span>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
+                            <button type="button" onclick="moveSection('avanceSemanal', -1)" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100 cursor-pointer" title="Subir sección">
+                                <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" onclick="moveSection('avanceSemanal', 1)" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100 cursor-pointer" title="Bajar sección">
+                                <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" onclick="toggleSectionCollapse('avanceSemanal')" class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer" title="Minimizar / Expandir">
+                                <i data-lucide="chevron-down" class="section-chevron w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="modal-section-body px-4 sm:px-5 pb-4 sm:pb-5 pt-1 space-y-3.5">
+                        <form onsubmit="addWeeklyProgress(event)" class="bg-emerald-50/60 p-3.5 rounded-xl border border-emerald-200/70 space-y-2.5">
+                            <div class="flex flex-col sm:flex-row gap-2.5">
+                                <input id="weeklyDateInput" type="text" required placeholder="Semana 52 · 23 Dic 2026" class="sm:w-64 px-3 py-2 rounded-lg border border-emerald-200 text-xs font-semibold bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-400">
+                                <input id="weeklyTextInput" type="text" required placeholder="Describe el avance de esta semana..." class="flex-1 px-3 py-2 rounded-lg border border-emerald-200 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-400">
+                                <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-sm transition cursor-pointer shrink-0">
+                                    <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                                    Guardar avance
+                                </button>
+                            </div>
+                        </form>
+                        <div id="locWeeklyHistoryList" class="space-y-2 max-h-48 overflow-y-auto pr-1"></div>
+                    </div>
+                </div>
+
+                <!-- SECCIÓN: NOTAS / ALERTAS DE LA ESTACIÓN -->
+                <div data-section-id="notas" draggable="true" class="modal-section bg-amber-50/90 rounded-2xl border border-amber-200/90 overflow-hidden">
+                    <div class="modal-section-header px-4 sm:px-5 py-3.5 flex items-center justify-between gap-2 cursor-pointer hover:bg-amber-100/60 transition" onclick="toggleSectionCollapse('notas')">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <i data-lucide="grip-vertical" class="w-4 h-4 text-amber-400/70 shrink-0 cursor-grab" title="Arrastrar para reordenar"></i>
+                            <i data-lucide="bell-ring" class="w-4 h-4 text-amber-600 shrink-0"></i>
+                            <h4 class="text-xs sm:text-sm font-extrabold uppercase tracking-wide text-amber-900 truncate">Notas / Alertas de la Estación</h4>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
+                            <button type="button" onclick="saveLocationNote()" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition cursor-pointer mr-1">
+                                Guardar alerta
+                            </button>
+                            <button type="button" onclick="moveSection('notas', -1)" class="p-1.5 rounded-lg text-amber-700/70 hover:text-amber-900 hover:bg-amber-200/60 cursor-pointer" title="Subir sección">
+                                <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" onclick="moveSection('notas', 1)" class="p-1.5 rounded-lg text-amber-700/70 hover:text-amber-900 hover:bg-amber-200/60 cursor-pointer" title="Bajar sección">
+                                <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" onclick="toggleSectionCollapse('notas')" class="p-1.5 rounded-lg text-amber-700 hover:text-amber-900 hover:bg-amber-200/60 cursor-pointer" title="Minimizar / Expandir">
+                                <i data-lucide="chevron-down" class="section-chevron w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="modal-section-body px-4 sm:px-5 pb-4 sm:pb-5 pt-1">
+                        <textarea id="locNoteTextarea" rows="2" placeholder="Ej: Cambió la versión del modelo el martes · Revisar nueva plantilla RETIE vigente..." class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-amber-200 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400"></textarea>
+                    </div>
+                </div>
+
+                <!-- SECCIÓN: NOMENCLATURA / CÓDIGOS (CLASIFICABLES) -->
+                <div data-section-id="nomenclatura" draggable="true" class="modal-section bg-white rounded-2xl border border-sky-200/80 shadow-sm overflow-hidden">
+                    <div class="modal-section-header px-4 sm:px-5 py-3.5 flex items-center justify-between gap-2 cursor-pointer hover:bg-sky-50/50 transition" onclick="toggleSectionCollapse('nomenclatura')">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <i data-lucide="grip-vertical" class="w-4 h-4 text-slate-300 shrink-0 cursor-grab" title="Arrastrar para reordenar"></i>
+                            <div class="w-8 h-8 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0">
+                                <i data-lucide="hash" class="w-4 h-4"></i>
+                            </div>
+                            <h4 class="text-xs sm:text-sm font-extrabold uppercase tracking-wide text-slate-900 truncate">Nomenclatura / Códigos (Clasificables)</h4>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
+                            <button type="button" onclick="moveSection('nomenclatura', -1)" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100 cursor-pointer" title="Subir sección">
+                                <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" onclick="moveSection('nomenclatura', 1)" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100 cursor-pointer" title="Bajar sección">
+                                <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" onclick="toggleSectionCollapse('nomenclatura')" class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer" title="Minimizar / Expandir">
+                                <i data-lucide="chevron-down" class="section-chevron w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="modal-section-body px-4 sm:px-5 pb-4 sm:pb-5 pt-1 space-y-3.5">
+                        <div class="flex items-center justify-end gap-2">
+                            <span class="text-[11px] font-semibold text-slate-500 shrink-0">Estándares:</span>
+                            <input id="locStandardsInput" type="text" onchange="saveStandards()" placeholder="ISO 19650 · RETIE · NTC 2527" class="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 font-medium w-52 sm:w-64 focus:outline-none focus:ring-2 focus:ring-sky-400">
+                        </div>
+
+                        <form onsubmit="addCodesBulk(event)" class="bg-sky-50/60 p-3 rounded-xl border border-sky-200/70 space-y-2.5">
+                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                                <textarea id="bulkCodesInput" rows="1" required placeholder="Pega uno o varios códigos separados por coma o salto de línea..." class="sm:col-span-6 px-3 py-2 rounded-lg border border-sky-200 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sky-400 resize-y min-h-[38px]"></textarea>
+                                <select id="codeCatSelect" onchange="toggleCustomCatInput('codeCatSelect','codeCustomCat')" class="sm:col-span-3 px-2.5 py-2 rounded-lg border border-sky-200 text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-sky-400">
+                                    <option value="General">General</option>
+                                    <option value="ARQ">ARQ</option>
+                                    <option value="CDE">CDE</option>
+                                    <option value="CBTC">CBTC</option>
+                                    <option value="COM">COM</option>
+                                    <option value="PDAP">PDAP</option>
+                                    <option value="PEA">PEA</option>
+                                    <option value="CNL">CNL</option>
+                                    <option value="Planos">Planos</option>
+                                    <option value="Otros">Otros</option>
+                                    <option value="__custom__">+ Escribir categoría...</option>
+                                </select>
+                                <button type="submit" class="sm:col-span-3 px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1 shadow-sm transition cursor-pointer">
+                                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                    Agregar código(s)
+                                </button>
+                            </div>
+                            <input id="codeCustomCat" type="text" placeholder="Escribe la categoría personalizada (ej. Señalización)" class="hidden w-full sm:w-72 px-3 py-1.5 rounded-lg border border-sky-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-sky-400">
+                        </form>
+
+                        <div id="codeFilterPills" class="flex flex-wrap gap-1.5"></div>
+                        <div id="locCodesList" class="flex flex-wrap gap-2"></div>
+                    </div>
+                </div>
+
+                <!-- SECCIÓN: COORDINACIÓN Y SEGUIMIENTO -->
+                <div data-section-id="coordinacion" draggable="true" class="modal-section bg-white rounded-2xl border border-violet-200/80 shadow-sm overflow-hidden">
+                    <div class="modal-section-header px-4 sm:px-5 py-3.5 flex items-center justify-between gap-2 cursor-pointer hover:bg-violet-50/50 transition" onclick="toggleSectionCollapse('coordinacion')">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <i data-lucide="grip-vertical" class="w-4 h-4 text-slate-300 shrink-0 cursor-grab" title="Arrastrar para reordenar"></i>
+                            <div class="w-8 h-8 rounded-xl bg-violet-600 text-white flex items-center justify-center shrink-0">
+                                <i data-lucide="layers" class="w-4 h-4"></i>
+                            </div>
+                            <h4 class="text-xs sm:text-sm font-extrabold uppercase tracking-wide text-slate-900 truncate">Coordinación y Seguimiento (Específico de esta ubicación)</h4>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
+                            <button type="button" onclick="moveSection('coordinacion', -1)" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100 cursor-pointer" title="Subir sección">
+                                <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" onclick="moveSection('coordinacion', 1)" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100 cursor-pointer" title="Bajar sección">
+                                <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" onclick="toggleSectionCollapse('coordinacion')" class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer" title="Minimizar / Expandir">
+                                <i data-lucide="chevron-down" class="section-chevron w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="modal-section-body px-4 sm:px-5 pb-4 sm:pb-5 pt-1">
+                        <div id="locCoordGrid" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+                    </div>
+                </div>
+
+                <!-- SECCIÓN: ENLACES DE ACC -->
+                <div data-section-id="acc" draggable="true" class="modal-section bg-orange-50/60 rounded-2xl border border-orange-200/90 shadow-sm overflow-hidden">
+                    <div class="modal-section-header px-4 sm:px-5 py-3.5 flex items-center justify-between gap-2 cursor-pointer hover:bg-orange-100/60 transition" onclick="toggleSectionCollapse('acc')">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <i data-lucide="grip-vertical" class="w-4 h-4 text-orange-400/70 shrink-0 cursor-grab" title="Arrastrar para reordenar"></i>
+                            <div class="w-8 h-8 rounded-xl bg-orange-500 text-white flex items-center justify-center shrink-0">
+                                <i data-lucide="layers" class="w-4 h-4"></i>
+                            </div>
+                            <h4 class="text-xs sm:text-sm font-extrabold uppercase tracking-wide text-slate-900 truncate">Enlaces de ACC (Fáciles y clasificables)</h4>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
+                            <button type="button" onclick="expandAndToggleForm('acc', 'accQuickForm')" class="px-3 py-1.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold inline-flex items-center gap-1 shadow-sm transition cursor-pointer mr-1">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                <span class="hidden sm:inline">Agregar ACC</span>
+                            </button>
+                            <button type="button" onclick="moveSection('acc', -1)" class="p-1.5 rounded-lg text-orange-700/70 hover:text-orange-900 hover:bg-orange-200/60 cursor-pointer" title="Subir sección">
+                                <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" onclick="moveSection('acc', 1)" class="p-1.5 rounded-lg text-orange-700/70 hover:text-orange-900 hover:bg-orange-200/60 cursor-pointer" title="Bajar sección">
+                                <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" onclick="toggleSectionCollapse('acc')" class="p-1.5 rounded-lg text-orange-700 hover:text-orange-900 hover:bg-orange-200/60 cursor-pointer" title="Minimizar / Expandir">
+                                <i data-lucide="chevron-down" class="section-chevron w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="modal-section-body px-4 sm:px-5 pb-4 sm:pb-5 pt-1 space-y-3.5">
+                        <form id="accQuickForm" onsubmit="addClassifiedLink(event, 'acc')" class="hidden p-3 rounded-xl bg-white border border-orange-200 grid grid-cols-1 sm:grid-cols-12 gap-2 shadow-sm">
+                            <input id="accTitleInput" type="text" required placeholder="Nombre del enlace ACC" class="sm:col-span-4 px-3 py-2 rounded-lg border border-orange-200 text-xs focus:outline-none focus:ring-2 focus:ring-orange-400">
+                            <input id="accUrlInput" type="url" required placeholder="https://acc.autodesk.com/..." class="sm:col-span-4 px-3 py-2 rounded-lg border border-orange-200 text-xs focus:outline-none focus:ring-2 focus:ring-orange-400">
+                            <select id="accCatSelect" class="sm:col-span-2 px-2 py-2 rounded-lg border border-orange-200 text-xs font-semibold bg-white">
+                                <option value="General">General</option>
+                                <option value="ARQ">ARQ</option>
+                                <option value="CDE">CDE</option>
+                                <option value="CBTC">CBTC</option>
+                                <option value="COM">COM</option>
+                                <option value="PDAP">PDAP</option>
+                                <option value="PEA">PEA</option>
+                                <option value="CNL">CNL</option>
+                                <option value="As-Built">As-Built</option>
+                                <option value="Otros">Otros</option>
+                            </select>
+                            <button type="submit" class="sm:col-span-2 px-3 py-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold cursor-pointer">Guardar</button>
+                        </form>
+                        <div id="accFilterPills" class="flex flex-wrap gap-1.5"></div>
+                        <div id="accLinksGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+                    </div>
+                </div>
+
+                <!-- SECCIÓN: ONEDRIVE DE LA ESTACIÓN -->
+                <div data-section-id="onedrive" draggable="true" class="modal-section bg-blue-50/60 rounded-2xl border border-blue-200/90 shadow-sm overflow-hidden">
+                    <div class="modal-section-header px-4 sm:px-5 py-3.5 flex items-center justify-between gap-2 cursor-pointer hover:bg-blue-100/60 transition" onclick="toggleSectionCollapse('onedrive')">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <i data-lucide="grip-vertical" class="w-4 h-4 text-blue-400/70 shrink-0 cursor-grab" title="Arrastrar para reordenar"></i>
+                            <div class="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0">
+                                <i data-lucide="cloud" class="w-4 h-4"></i>
+                            </div>
+                            <h4 class="text-xs sm:text-sm font-extrabold uppercase tracking-wide text-slate-900 truncate">OneDrive de la Estación (Clasificable)</h4>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
+                            <button type="button" onclick="expandAndToggleForm('onedrive', 'odQuickForm')" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold inline-flex items-center gap-1 shadow-sm transition cursor-pointer mr-1">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                <span class="hidden sm:inline">Agregar OneDrive</span>
+                            </button>
+                            <button type="button" onclick="moveSection('onedrive', -1)" class="p-1.5 rounded-lg text-blue-700/70 hover:text-blue-900 hover:bg-blue-200/60 cursor-pointer" title="Subir sección">
+                                <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" onclick="moveSection('onedrive', 1)" class="p-1.5 rounded-lg text-blue-700/70 hover:text-blue-900 hover:bg-blue-200/60 cursor-pointer" title="Bajar sección">
+                                <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" onclick="toggleSectionCollapse('onedrive')" class="p-1.5 rounded-lg text-blue-700 hover:text-blue-900 hover:bg-blue-200/60 cursor-pointer" title="Minimizar / Expandir">
+                                <i data-lucide="chevron-down" class="section-chevron w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="modal-section-body px-4 sm:px-5 pb-4 sm:pb-5 pt-1 space-y-3.5">
+                        <form id="odQuickForm" onsubmit="addClassifiedLink(event, 'onedrive')" class="hidden p-3 rounded-xl bg-white border border-blue-200 grid grid-cols-1 sm:grid-cols-12 gap-2 shadow-sm">
+                            <input id="odTitleInput" type="text" required placeholder="Nombre de la carpeta OneDrive" class="sm:col-span-4 px-3 py-2 rounded-lg border border-blue-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-400">
+                            <input id="odUrlInput" type="url" required placeholder="https://onedrive.live.com/..." class="sm:col-span-4 px-3 py-2 rounded-lg border border-blue-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-400">
+                            <select id="odCatSelect" class="sm:col-span-2 px-2 py-2 rounded-lg border border-blue-200 text-xs font-semibold bg-white">
+                                <option value="General">General</option>
+                                <option value="ARQ">ARQ</option>
+                                <option value="CDE">CDE</option>
+                                <option value="CBTC">CBTC</option>
+                                <option value="COM">COM</option>
+                                <option value="PDAP">PDAP</option>
+                                <option value="PEA">PEA</option>
+                                <option value="CNL">CNL</option>
+                                <option value="Información Varia">Información Varia</option>
+                                <option value="Otros">Otros</option>
+                            </select>
+                            <button type="submit" class="sm:col-span-2 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">Guardar</button>
+                        </form>
+                        <div id="odFilterPills" class="flex flex-wrap gap-1.5"></div>
+                        <div id="odLinksGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+                    </div>
+                </div>
+
+                <!-- SECCIÓN: ARQUITECTURA: PDF E IMÁGENES -->
+                <div data-section-id="arquitectura" draggable="true" class="modal-section bg-white rounded-2xl border border-rose-200/80 shadow-sm overflow-hidden">
+                    <div class="modal-section-header px-4 sm:px-5 py-3.5 flex items-center justify-between gap-2 cursor-pointer hover:bg-rose-50/50 transition" onclick="toggleSectionCollapse('arquitectura')">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <i data-lucide="grip-vertical" class="w-4 h-4 text-slate-300 shrink-0 cursor-grab" title="Arrastrar para reordenar"></i>
+                            <div class="w-8 h-8 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0">
+                                <i data-lucide="file-image" class="w-4 h-4"></i>
+                            </div>
+                            <h4 class="text-xs sm:text-sm font-extrabold uppercase tracking-wide text-slate-900 truncate">Arquitectura: PDF e Imágenes (Fácil acceso)</h4>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
+                            <button type="button" onclick="moveSection('arquitectura', -1)" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100 cursor-pointer" title="Subir sección">
+                                <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" onclick="moveSection('arquitectura', 1)" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100 cursor-pointer" title="Bajar sección">
+                                <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" onclick="toggleSectionCollapse('arquitectura')" class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer" title="Minimizar / Expandir">
+                                <i data-lucide="chevron-down" class="section-chevron w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="modal-section-body px-4 sm:px-5 pb-4 sm:pb-5 pt-1 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <p class="text-[11px] text-slate-500">Agrega planos, cuartos o referencias por enlace directo o subiendo un archivo local (máx. ~1.5 MB recomendado).</p>
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button" onclick="toggleInlineForm('arqUrlForm')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold inline-flex items-center gap-1 cursor-pointer">
+                                    <i data-lucide="link" class="w-3.5 h-3.5"></i> Por enlace
+                                </button>
+                                <label class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer shadow-sm">
+                                    <i data-lucide="upload" class="w-3.5 h-3.5"></i> Subir archivo
+                                    <input id="arqLocalFileInput" type="file" accept=".pdf,image/*" onchange="handleArqFileUpload(event)" class="hidden">
+                                </label>
+                            </div>
+                        </div>
+
+                        <form id="arqUrlForm" onsubmit="addArqByUrl(event)" class="hidden p-3 rounded-xl bg-rose-50/60 border border-rose-200 grid grid-cols-1 sm:grid-cols-12 gap-2">
+                            <input id="arqUrlTitle" type="text" required placeholder="Nombre (ej. Planta Cuartos Técnicos)" class="sm:col-span-4 px-3 py-2 rounded-lg border border-rose-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-rose-400">
+                            <input id="arqUrlInput" type="url" required placeholder="https://.../plano.pdf o imagen.png" class="sm:col-span-4 px-3 py-2 rounded-lg border border-rose-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-rose-400">
+                            <select id="arqUrlType" class="sm:col-span-2 px-2 py-2 rounded-lg border border-rose-200 text-xs font-semibold bg-white">
+                                <option value="pdf">PDF</option>
+                                <option value="image">Imagen</option>
+                            </select>
+                            <button type="submit" class="sm:col-span-2 px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer">Guardar</button>
+                        </form>
+
+                        <div id="arqMediaGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL VISOR INTEGRADO (PDF / IMAGEN)                                      -->
+    <!-- ========================================================================= -->
+    <div id="mediaViewerModal" class="hidden fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-6 bg-slate-900/80 backdrop-blur-sm">
+        <div class="bg-white w-full max-w-5xl max-h-[92vh] rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3">
+                <h4 id="mediaViewerTitle" class="text-sm sm:text-base font-extrabold text-slate-900 truncate">Vista previa</h4>
+                <div class="flex items-center gap-2 shrink-0">
+                    <a id="mediaViewerOpenTab" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-bold inline-flex items-center gap-1">
+                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Abrir en pestaña
+                    </a>
+                    <button onclick="closeMediaViewer()" class="p-2 rounded-xl text-slate-500 hover:bg-slate-100 cursor-pointer">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="mediaViewerBody" class="p-4 flex-1 overflow-auto flex items-center justify-center bg-slate-100 min-h-[60vh]"></div>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL GESTIÓN / EDITAR LINKS                                              -->
+    <!-- ========================================================================= -->
+    <div id="manageModal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-2 sm:p-4 bg-slate-900/65 backdrop-blur-sm">
+        <div class="bg-white w-full max-w-3xl max-h-[90vh] rounded-3xl shadow-2xl flex flex-col overflow-hidden border border-white/60">
+            <div class="px-6 py-4 bg-gradient-to-r from-indigo-50 to-violet-50 border-b border-slate-200 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="settings-2" class="w-5 h-5 text-indigo-600"></i>
+                    <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Gestión / Editar Links</h3>
+                </div>
+                <button onclick="closeManageModal()" class="p-2 rounded-xl text-slate-500 hover:bg-slate-200/60 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="px-6 pt-3 border-b border-slate-200 flex gap-2 overflow-x-auto">
+                <button data-manage-tab="coord" class="manage-tab-btn px-4 py-2.5 text-xs font-bold border-b-2 border-indigo-600 text-indigo-700 cursor-pointer shrink-0">Coordinación por Estación</button>
+                <button data-manage-tab="global" class="manage-tab-btn px-4 py-2.5 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 cursor-pointer shrink-0">Documentos Rectores (3)</button>
+                <button data-manage-tab="backup" class="manage-tab-btn px-4 py-2.5 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 cursor-pointer shrink-0">Respaldo JSON</button>
+            </div>
+
+            <div class="p-6 overflow-y-auto flex-1 space-y-5">
+                <!-- TAB 1: Coordinación por Estación -->
+                <div id="manageTabCoord" class="space-y-4">
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wide text-slate-500 mb-1">Selecciona Estación o Zona del Depot</label>
+                        <select id="manageLocSelect" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400"></select>
+                    </div>
+                    <div class="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase tracking-wide text-violet-700 mb-1">Navisworks federado (NWD)</label>
+                            <input id="manageNavisUrlInput" type="url" placeholder="https://..." class="w-full px-3 py-2 rounded-lg border border-violet-300 text-xs bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase tracking-wide text-sky-700 mb-1">Cronograma de la estación</label>
+                            <input id="manageCronoUrlInput" type="url" placeholder="https://..." class="w-full px-3 py-2 rounded-lg border border-sky-300 text-xs bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase tracking-wide text-rose-700 mb-1">Reunión de coordinación</label>
+                            <input id="manageReunionUrlInput" type="url" placeholder="https://..." class="w-full px-3 py-2 rounded-lg border border-rose-300 text-xs bg-white">
+                        </div>
+                        <div class="flex justify-end pt-1">
+                            <button id="saveCoordUrlsBtn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">Guardar enlaces</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: Documentos Rectores -->
+                <div id="manageTabGlobal" class="hidden space-y-3">
+                    <div id="manageGlobalDocsList" class="space-y-2.5"></div>
+                </div>
+
+                <!-- TAB 3: Respaldo JSON -->
+                <div id="manageTabBackup" class="hidden space-y-4">
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                        <h4 class="text-xs font-bold uppercase tracking-wide text-slate-700">Exportar o copiar respaldo</h4>
+                        <div class="flex flex-wrap gap-2.5">
+                            <button id="exportJsonBtn" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+                                <i data-lucide="download" class="w-4 h-4"></i> Exportar JSON
+                            </button>
+                            <button id="copyDataCodeBtn" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+                                <i data-lucide="copy" class="w-4 h-4"></i> Copiar JSON
+                            </button>
+                            <button id="resetDataBtn" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+                                <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Restablecer
+                            </button>
+                        </div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-indigo-50/50 border border-indigo-200 space-y-2.5">
+                        <h4 class="text-xs font-bold uppercase tracking-wide text-indigo-800">Importar respaldo JSON</h4>
+                        <input id="importJsonFileInput" type="file" accept=".json,application/json" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700 cursor-pointer">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL CONTACTOS                                                           -->
+    <!-- ========================================================================= -->
+    <div id="contactsModal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-2 sm:p-4 bg-slate-900/65 backdrop-blur-sm">
+        <div class="bg-white w-full max-w-2xl max-h-[85vh] rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+            <div class="px-6 py-4 bg-gradient-to-r from-sky-50 to-cyan-50 border-b border-slate-200 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="users" class="w-5 h-5 text-sky-600"></i>
+                    <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Contactos del Proyecto</h3>
+                </div>
+                <button onclick="closeContactsModal()" class="p-2 rounded-xl text-slate-500 hover:bg-slate-200/60 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 overflow-y-auto space-y-4">
+                <form onsubmit="addContact(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2 bg-sky-50/70 p-3 rounded-2xl border border-sky-200">
+                    <input id="contactNameInput" type="text" required placeholder="Nombre / Cargo" class="sm:col-span-4 px-3 py-2 rounded-lg border border-sky-200 text-xs bg-white">
+                    <input id="contactRoleInput" type="text" placeholder="Estación / Área" class="sm:col-span-3 px-3 py-2 rounded-lg border border-sky-200 text-xs bg-white">
+                    <input id="contactEmailInput" type="email" required placeholder="correo@proyecto.com" class="sm:col-span-3 px-3 py-2 rounded-lg border border-sky-200 text-xs bg-white">
+                    <button type="submit" class="sm:col-span-2 px-3 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold cursor-pointer">Agregar</button>
+                </form>
+                <div id="contactsList" class="space-y-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="fixed bottom-5 right-5 z-[100] hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-xl flex items-center gap-2">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toastMsg">Listo</span>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. CONFIGURACIÓN Y ESTADO INICIAL
+        // =========================================================================
+        const ESTACIONES = Array.from({ length: 16 }, (_, i) => `E${i + 1}`);
+        const DEPOT_ZONAS = [...Array.from({ length: 13 }, (_, i) => String(101 + i)), '900PADP', 'SET'];
+        const TODAS_UBICACIONES = [...ESTACIONES, ...DEPOT_ZONAS];
+        const STORAGE_KEY = 'portal_bim_metro_bogota_v7';
+        const DEFAULT_SECTION_ORDER = [
+            'imagenRef',
+            'avanceSemanal',
+            'notas',
+            'nomenclatura',
+            'coordinacion',
+            'acc',
+            'onedrive',
+            'arquitectura'
+        ];
+
+        function getCurrentWeekLabel() {
+            const now = new Date();
+            const start = new Date(now.getFullYear(), 0, 1);
+            const days = Math.floor((now - start) / 86400000);
+            const week = Math.ceil((days + start.getDay() + 1) / 7);
+            const meses = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+            return `Semana ${week} · ${now.getDate()} ${meses[now.getMonth()]} ${now.getFullYear()}`;
+        }
+
+        function buildInitialState() {
+            const globalDocs = [
+                { id: 'asbuilt-docs', titulo: 'Documentos Planos As-Built', sub: 'Guías, formatos y requisitos para entregables As-Built', url: '#', icon: 'file-check-2', color: 'bg-indigo-600' },
+                { id: 'nomenclatura', titulo: 'Guía de nomenclatura', sub: 'ISO 19650 · Códigos', url: '#', icon: 'hash', color: 'bg-cyan-600' },
+                { id: 'rotulo-oficial', titulo: 'Rótulo Oficial y Plantillas', sub: 'Rótulo oficial, carátulas y formatos de planos', url: '#', icon: 'layout-template', color: 'bg-blue-600' }
+            ];
+
+            const ubicacionesData = {};
+            TODAS_UBICACIONES.forEach(loc => {
+                ubicacionesData[loc] = {
+                    imagenRef: '',
+                    avanceSemanal: [
+                        { id: 'init-' + loc, semana: getCurrentWeekLabel(), texto: `Inicio de registro semanal para ${ESTACIONES.includes(loc) ? 'Estación ' + loc : 'Zona Depot ' + loc}.` }
+                    ],
+                    alerta: '',
+                    estandares: 'ISO 19650 · RETIE · NTC 2527',
+                    codigos: [
+                        { codigo: `L1MB-${loc}-ZZ-01`, categoria: 'General' }
+                    ],
+                    coord: {
+                        navisworks: '#',
+                        cronograma: '#',
+                        reuniones: '#'
+                    },
+                    accLinks: [
+                        { titulo: `Modelos ACC (${loc})`, url: '#', categoria: 'General' }
+                    ],
+                    oneDriveLinks: [
+                        { titulo: `Carpeta General OneDrive (${loc})`, url: '#', categoria: 'General' }
+                    ],
+                    arqMedia: []
+                };
+            });
+
+            return {
+                globalDocs,
+                ubicacionesData,
+                favoritos: ['E1', 'E4', 'SET'],
+                contactos: [
+                    { nombre: 'Coordinación General BIM', area: 'Metro de Bogotá', email: 'coordinacion.bim@proyecto.com' }
+                ],
+                sectionOrder: [...DEFAULT_SECTION_ORDER],
+                collapsedSections: {}
+            };
+        }
+
+        const INITIAL_DATA = buildInitialState();
+        let db = loadDatabase();
+        let currentLoc = null;
+        let codeFilter = 'Todos';
+        let accFilter = 'Todos';
+        let odFilter = 'Todos';
+        let draggedSectionId = null;
+
+        function loadDatabase() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return JSON.parse(JSON.stringify(INITIAL_DATA));
+                const parsed = JSON.parse(raw);
+                const merged = { ...JSON.parse(JSON.stringify(INITIAL_DATA)), ...parsed };
+                if (!Array.isArray(merged.sectionOrder) || !merged.sectionOrder.length) {
+                    merged.sectionOrder = [...DEFAULT_SECTION_ORDER];
+                } else {
+                    // Asegurar que cualquier sección nueva exista en el orden
+                    DEFAULT_SECTION_ORDER.forEach(id => {
+                        if (!merged.sectionOrder.includes(id)) merged.sectionOrder.push(id);
+                    });
+                }
+                if (!merged.collapsedSections || typeof merged.collapsedSections !== 'object') {
+                    merged.collapsedSections = {};
+                }
+                return merged;
+            } catch {
+                return JSON.parse(JSON.stringify(INITIAL_DATA));
+            }
+        }
+
+        function saveDatabase() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+                return true;
+            } catch {
+                showToast('Espacio de almacenamiento lleno (archivo muy grande). Usa enlace directo.');
+                return false;
+            }
+        }
+
+        // =========================================================================
+        // 2. UTILIDADES
+        // =========================================================================
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+        }
+
+        function copyText(text, successMsg = '¡Copiado al portapapeles!') {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg);
+            } catch {
+                showToast('No se pudo copiar');
+            }
+            document.body.removeChild(ta);
+        }
+
+        function toggleInlineForm(id) {
+            document.getElementById(id)?.classList.toggle('hidden');
+        }
+
+        function expandAndToggleForm(sectionId, formId) {
+            if (db.collapsedSections[sectionId]) {
+                db.collapsedSections[sectionId] = false;
+                saveDatabase();
+                applyCollapsedState();
+            }
+            document.getElementById(formId)?.classList.toggle('hidden');
+        }
+
+        function toggleCustomCatInput(selectId, inputId) {
+            const sel = document.getElementById(selectId);
+            const inp = document.getElementById(inputId);
+            if (sel.value === '__custom__') {
+                inp.classList.remove('hidden');
+                inp.focus();
+            } else {
+                inp.classList.add('hidden');
+            }
+        }
+
+        function isStation(loc) { return ESTACIONES.includes(loc); }
+        function getLocTitle(loc) { return isStation(loc) ? `Estación ${loc}` : `Depot · Zona ${loc}`; }
+
+        function ensureLoc(loc) {
+            if (!db.ubicacionesData[loc]) {
+                db.ubicacionesData[loc] = {
+                    imagenRef: '',
+                    avanceSemanal: [],
+                    alerta: '',
+                    estandares: 'ISO 19650 · RETIE · NTC 2527',
+                    codigos: [],
+                    coord: { navisworks: '#', cronograma: '#', reuniones: '#' },
+                    accLinks: [],
+                    oneDriveLinks: [],
+                    arqMedia: []
+                };
+            }
+            if (typeof db.ubicacionesData[loc].imagenRef !== 'string') {
+                db.ubicacionesData[loc].imagenRef = '';
+            }
+            return db.ubicacionesData[loc];
+        }
+
+        // =========================================================================
+        // 3. REORDENAMIENTO Y COLAPSO DE SECCIONES DEL MODAL
+        // =========================================================================
+        function applySectionOrder() {
+            const container = document.getElementById('modalSectionsContainer');
+            if (!container) return;
+            db.sectionOrder.forEach(secId => {
+                const el = container.querySelector(`[data-section-id="${secId}"]`);
+                if (el) container.appendChild(el);
+            });
+        }
+
+        function moveSection(secId, direction) {
+            const idx = db.sectionOrder.indexOf(secId);
+            if (idx === -1) return;
+            const newIdx = idx + direction;
+            if (newIdx < 0 || newIdx >= db.sectionOrder.length) return;
+            const arr = db.sectionOrder;
+            [arr[idx], arr[newIdx]] = [arr[newIdx], arr[idx]];
+            saveDatabase();
+            applySectionOrder();
+            showToast('Orden de secciones actualizado');
+        }
+
+        function restoreDefaultSectionOrder() {
+            db.sectionOrder = [...DEFAULT_SECTION_ORDER];
+            saveDatabase();
+            applySectionOrder();
+            showToast('Orden predeterminado restaurado');
+        }
+
+        function applyCollapsedState() {
+            const container = document.getElementById('modalSectionsContainer');
+            if (!container) return;
+            container.querySelectorAll('.modal-section').forEach(el => {
+                const id = el.dataset.sectionId;
+                el.classList.toggle('is-collapsed', !!db.collapsedSections[id]);
+            });
+        }
+
+        function toggleSectionCollapse(secId) {
+            db.collapsedSections[secId] = !db.collapsedSections[secId];
+            saveDatabase();
+            applyCollapsedState();
+        }
+
+        function toggleAllSections(collapse) {
+            DEFAULT_SECTION_ORDER.forEach(id => {
+                db.collapsedSections[id] = collapse;
+            });
+            saveDatabase();
+            applyCollapsedState();
+            showToast(collapse ? 'Todas las secciones minimizadas' : 'Todas las secciones expandidas');
+        }
+
+        function initSectionDragAndDrop() {
+            const container = document.getElementById('modalSectionsContainer');
+            if (!container) return;
+            const sections = container.querySelectorAll('.modal-section');
+
+            sections.forEach(sec => {
+                sec.addEventListener('dragstart', e => {
+                    draggedSectionId = sec.dataset.sectionId;
+                    sec.classList.add('dragging');
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', draggedSectionId);
+                });
+
+                sec.addEventListener('dragend', () => {
+                    sec.classList.remove('dragging');
+                    container.querySelectorAll('.modal-section').forEach(s => s.classList.remove('drag-over'));
+                    draggedSectionId = null;
+                });
+
+                sec.addEventListener('dragover', e => {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                    if (draggedSectionId && sec.dataset.sectionId !== draggedSectionId) {
+                        sec.classList.add('drag-over');
+                    }
+                });
+
+                sec.addEventListener('dragleave', () => {
+                    sec.classList.remove('drag-over');
+                });
+
+                sec.addEventListener('drop', e => {
+                    e.preventDefault();
+                    sec.classList.remove('drag-over');
+                    const targetId = sec.dataset.sectionId;
+                    if (!draggedSectionId || draggedSectionId === targetId) return;
+
+                    const fromIdx = db.sectionOrder.indexOf(draggedSectionId);
+                    const toIdx = db.sectionOrder.indexOf(targetId);
+                    if (fromIdx === -1 || toIdx === -1) return;
+
+                    const [moved] = db.sectionOrder.splice(fromIdx, 1);
+                    db.sectionOrder.splice(toIdx, 0, moved);
+                    saveDatabase();
+                    applySectionOrder();
+                    showToast('Sección reubicada');
+                });
+            });
+        }
+
+        // =========================================================================
+        // 4. RENDER PANTALLA PRINCIPAL
+        // =========================================================================
+        function renderGlobalDocs() {
+            document.getElementById('globalDocsGrid').innerHTML = db.globalDocs.map(doc => `
+                <div class="glass-card glass-card-hover p-4 flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-xl ${doc.color} text-white flex items-center justify-center shrink-0 shadow">
+                        <i data-lucide="${doc.icon}" class="w-5 h-5"></i>
+                    </div>
+                    <a href="${escapeHtml(doc.url)}" target="_blank" rel="noopener noreferrer" class="min-w-0 flex-1">
+                        <h3 class="text-sm font-bold text-slate-900 truncate">${escapeHtml(doc.titulo)}</h3>
+                        <p class="text-[11px] text-slate-500 truncate mt-0.5">${escapeHtml(doc.sub)}</p>
+                    </a>
+                    <button type="button" onclick="copyText('${escapeHtml(doc.url)}', 'Enlace copiado')" title="Copiar enlace" class="p-2 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-white cursor-pointer shrink-0">
+                        <i data-lucide="copy" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function createLocationCard(loc) {
+            const isFav = db.favoritos.includes(loc);
+            const data = ensureLoc(loc);
+            const hasRefImg = Boolean(data.imagenRef);
+            return `
+                <div class="glass-card glass-card-hover p-3 flex flex-col justify-between gap-2 relative group cursor-pointer" onclick="openLocationModal('${loc}')">
+                    <button type="button" onclick="event.stopPropagation(); toggleFavorite('${loc}')" class="absolute top-2 right-2 p-1 rounded-lg ${isFav ? 'text-amber-400' : 'text-slate-300 hover:text-amber-400'} cursor-pointer" title="Favorito">
+                        <i data-lucide="star" class="w-3.5 h-3.5 ${isFav ? 'fill-amber-400' : ''}"></i>
+                    </button>
+                    <div class="flex items-center gap-2 pr-5">
+                        ${hasRefImg
+                            ? `<img src="${escapeHtml(data.imagenRef)}" alt="${escapeHtml(loc)}" class="w-8 h-8 rounded-xl object-cover shrink-0 border border-teal-300/80 shadow-sm">`
+                            : `<div class="w-8 h-8 rounded-xl ${isStation(loc) ? 'bg-sky-600' : 'bg-indigo-600'} text-white text-[11px] font-extrabold flex items-center justify-center shrink-0 shadow-sm">${escapeHtml(loc.length > 4 ? loc.slice(0, 3) : loc)}</div>`
+                        }
+                        <div class="min-w-0">
+                            <p class="text-xs font-extrabold text-slate-900 truncate flex items-center gap-1">
+                                ${escapeHtml(loc)}
+                                ${hasRefImg ? `<i data-lucide="image" class="w-3 h-3 text-teal-600 shrink-0" title="Tiene imagen de referencia"></i>` : ''}
+                            </p>
+                            <p class="text-[10px] text-slate-500 font-medium">${isStation(loc) ? 'Estación' : 'Depot'}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between text-[10px] text-slate-500 border-t border-slate-200/70 pt-1.5">
+                        <span>${data.codigos.length} cód. · ${data.arqMedia.length} arq.</span>
+                        <span class="text-sky-700 font-bold group-hover:underline">Abrir →</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderFavorites() {
+            const sec = document.getElementById('favoritesSection');
+            if (!db.favoritos.length) { sec.classList.add('hidden'); return; }
+            sec.classList.remove('hidden');
+            document.getElementById('favoritesGrid').innerHTML = db.favoritos.map(createLocationCard).join('');
+        }
+
+        function renderLocationGrids() {
+            document.getElementById('stationsGrid').innerHTML = ESTACIONES.map(createLocationCard).join('');
+            document.getElementById('depotGrid').innerHTML = DEPOT_ZONAS.map(createLocationCard).join('');
+        }
+
+        function toggleFavorite(loc) {
+            const idx = db.favoritos.indexOf(loc);
+            if (idx === -1) { db.favoritos.push(loc); showToast(`${loc} fijado en Favoritos`); }
+            else { db.favoritos.splice(idx, 1); showToast(`${loc} quitado de Favoritos`); }
+            saveDatabase();
+            renderFavorites();
+            renderLocationGrids();
+            if (currentLoc === loc) updateModalFavBtn(loc);
+            lucide.createIcons();
+        }
+
+        function toggleFavoriteFromModal() { if (currentLoc) toggleFavorite(currentLoc); }
+
+        function updateModalFavBtn(loc) {
+            const isFav = db.favoritos.includes(loc);
+            const btn = document.getElementById('modalFavBtn');
+            btn.className = `p-2.5 rounded-xl border transition cursor-pointer ${isFav ? 'bg-amber-50 border-amber-300 text-amber-500' : 'bg-white border-slate-200 hover:bg-amber-50 text-slate-400'}`;
+            btn.innerHTML = `<i data-lucide="star" class="w-4 h-4 ${isFav ? 'fill-amber-400' : ''}"></i>`;
+        }
+
+        // =========================================================================
+        // 5. MODAL DETALLE DE ESTACIÓN / ZONA
+        // =========================================================================
+        function openLocationModal(loc) {
+            currentLoc = loc;
+            codeFilter = 'Todos';
+            accFilter = 'Todos';
+            odFilter = 'Todos';
+            const data = ensureLoc(loc);
+
+            document.getElementById('modalLocBadge').textContent = loc;
+            document.getElementById('modalLocBadge').className = `w-11 h-11 rounded-2xl ${isStation(loc) ? 'bg-gradient-to-br from-sky-500 to-blue-700' : 'bg-gradient-to-br from-indigo-500 to-violet-700'} text-white font-extrabold text-xs flex items-center justify-center shadow shrink-0`;
+            document.getElementById('modalLocTitle').textContent = getLocTitle(loc);
+            updateModalFavBtn(loc);
+
+            // Aplicar orden y estado colapsado guardado
+            applySectionOrder();
+            applyCollapsedState();
+
+            // Imagen de referencia
+            document.getElementById('refImgUrlForm').classList.add('hidden');
+            renderRefImageSection();
+
+            // Avance Semanal
+            document.getElementById('weeklyDateInput').value = getCurrentWeekLabel();
+            renderWeeklyList();
+
+            // Alerta
+            document.getElementById('locNoteTextarea').value = data.alerta || '';
+
+            // Nomenclatura
+            document.getElementById('locStandardsInput').value = data.estandares || '';
+            renderCodesSection();
+
+            // Coordinación
+            renderCoordSection();
+
+            // ACC
+            document.getElementById('accQuickForm').classList.add('hidden');
+            renderClassifiedSection('acc');
+
+            // OneDrive
+            document.getElementById('odQuickForm').classList.add('hidden');
+            renderClassifiedSection('onedrive');
+
+            // Arquitectura PDF / Imágenes
+            document.getElementById('arqUrlForm').classList.add('hidden');
+            renderArqMediaSection();
+
+            document.getElementById('locationModal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            lucide.createIcons();
+        }
+
+        function closeLocationModal() {
+            document.getElementById('locationModal').classList.add('hidden');
+            document.body.style.overflow = '';
+            currentLoc = null;
+        }
+
+        // --- Imagen de Referencia por Estación ---
+        function renderRefImageSection() {
+            const imgSrc = ensureLoc(currentLoc).imagenRef;
+            const box = document.getElementById('refImgPreviewBox');
+            const delBtn = document.getElementById('refImgDeleteBtn');
+            const badge = document.getElementById('refImgStatusBadge');
+
+            if (imgSrc) {
+                badge.textContent = 'Cargada';
+                delBtn.classList.remove('hidden');
+                box.className = 'rounded-2xl border border-teal-200 bg-slate-100 overflow-hidden flex items-center justify-center relative group cursor-pointer';
+                box.innerHTML = `
+                    <img src="${escapeHtml(imgSrc)}" alt="Referencia ${escapeHtml(currentLoc)}" onclick="openRefImageViewer()" class="w-full max-h-64 object-contain bg-slate-900/5 group-hover:scale-[1.01] transition">
+                    <button type="button" onclick="openRefImageViewer()" class="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-slate-900/75 text-white text-[11px] font-bold inline-flex items-center gap-1 opacity-90 group-hover:opacity-100 transition cursor-pointer">
+                        <i data-lucide="maximize-2" class="w-3 h-3"></i> Ampliar
+                    </button>
+                `;
+            } else {
+                badge.textContent = 'Sin imagen';
+                delBtn.classList.add('hidden');
+                box.className = 'rounded-2xl border border-dashed border-teal-200 bg-slate-50/80 overflow-hidden flex items-center justify-center min-h-[120px] p-4';
+                box.innerHTML = `
+                    <div class="text-center space-y-1">
+                        <i data-lucide="image-plus" class="w-7 h-7 text-teal-400 mx-auto"></i>
+                        <p class="text-xs text-slate-400 font-medium">Aún no hay imagen de visualización para ${escapeHtml(currentLoc)}.</p>
+                    </div>
+                `;
+            }
+        }
+
+        function handleRefImageUpload(e) {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            if (file.size > 1.5 * 1024 * 1024) {
+                showToast('Aviso: La imagen supera 1.5 MB. Puede llenar el almacenamiento local.');
+            }
+            const reader = new FileReader();
+            reader.onload = ev => {
+                ensureLoc(currentLoc).imagenRef = ev.target.result;
+                if (saveDatabase()) {
+                    renderRefImageSection();
+                    renderFavorites();
+                    renderLocationGrids();
+                    lucide.createIcons();
+                    showToast('Imagen de referencia guardada');
+                }
+            };
+            reader.readAsDataURL(file);
+            e.target.value = '';
+        }
+
+        function saveRefImageByUrl(e) {
+            e.preventDefault();
+            const url = document.getElementById('refImgUrlInput').value.trim();
+            if (!url) return;
+            ensureLoc(currentLoc).imagenRef = url;
+            document.getElementById('refImgUrlInput').value = '';
+            document.getElementById('refImgUrlForm').classList.add('hidden');
+            saveDatabase();
+            renderRefImageSection();
+            renderFavorites();
+            renderLocationGrids();
+            lucide.createIcons();
+            showToast('Imagen de referencia actualizada');
+        }
+
+        function deleteRefImage() {
+            ensureLoc(currentLoc).imagenRef = '';
+            saveDatabase();
+            renderRefImageSection();
+            renderFavorites();
+            renderLocationGrids();
+            lucide.createIcons();
+            showToast('Imagen de referencia eliminada');
+        }
+
+        function openRefImageViewer() {
+            const src = ensureLoc(currentLoc).imagenRef;
+            if (!src) return;
+            document.getElementById('mediaViewerTitle').textContent = `Imagen de Referencia — ${getLocTitle(currentLoc)}`;
+            document.getElementById('mediaViewerOpenTab').href = src;
+            document.getElementById('mediaViewerBody').innerHTML = `<img src="${escapeHtml(src)}" alt="${escapeHtml(currentLoc)}" class="max-w-full max-h-[75vh] rounded-xl shadow-md">`;
+            document.getElementById('mediaViewerModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        // --- Avance Semanal ---
+        function renderWeeklyList() {
+            const list = ensureLoc(currentLoc).avanceSemanal;
+            document.getElementById('weeklyCountBadge').textContent = `${list.length} ${list.length === 1 ? 'registro' : 'registros'}`;
+            const container = document.getElementById('locWeeklyHistoryList');
+            if (!list.length) {
+                container.innerHTML = `<p class="text-xs text-slate-400 italic">Aún no hay registros de avance semanal.</p>`;
+                return;
+            }
+            container.innerHTML = list.map((item, idx) => `
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-start justify-between gap-2.5">
+                    <div class="min-w-0 flex-1 space-y-1">
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                            <i data-lucide="calendar" class="w-3 h-3"></i> ${escapeHtml(item.semana)}
+                        </span>
+                        <p class="text-xs sm:text-sm text-slate-700">${escapeHtml(item.texto)}</p>
+                    </div>
+                    <button type="button" onclick="deleteWeekly(${idx})" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer shrink-0" title="Eliminar">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function addWeeklyProgress(e) {
+            e.preventDefault();
+            const semana = document.getElementById('weeklyDateInput').value.trim();
+            const texto = document.getElementById('weeklyTextInput').value.trim();
+            if (!semana || !texto) return;
+            ensureLoc(currentLoc).avanceSemanal.unshift({ id: 'w-' + Date.now(), semana, texto });
+            document.getElementById('weeklyTextInput').value = '';
+            saveDatabase();
+            renderWeeklyList();
+            lucide.createIcons();
+            showToast('Avance semanal guardado');
+        }
+
+        function deleteWeekly(idx) {
+            ensureLoc(currentLoc).avanceSemanal.splice(idx, 1);
+            saveDatabase();
+            renderWeeklyList();
+            lucide.createIcons();
+            showToast('Registro eliminado');
+        }
+
+        // --- Notas / Alertas ---
+        function saveLocationNote() {
+            ensureLoc(currentLoc).alerta = document.getElementById('locNoteTextarea').value.trim();
+            saveDatabase();
+            showToast('Alerta guardada');
+        }
+
+        // --- Nomenclatura / Códigos clasificables ---
+        function saveStandards() {
+            ensureLoc(currentLoc).estandares = document.getElementById('locStandardsInput').value.trim();
+            saveDatabase();
+            showToast('Estándares actualizados');
+        }
+
+        function addCodesBulk(e) {
+            e.preventDefault();
+            const raw = document.getElementById('bulkCodesInput').value;
+            const sel = document.getElementById('codeCatSelect').value;
+            const categoria = sel === '__custom__' ? (document.getElementById('codeCustomCat').value.trim() || 'Otros') : sel;
+            const nuevos = raw.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean);
+            if (!nuevos.length) return;
+            const list = ensureLoc(currentLoc).codigos;
+            let added = 0;
+            nuevos.forEach(codigo => {
+                if (!list.some(c => c.codigo === codigo && c.categoria === categoria)) {
+                    list.push({ codigo, categoria });
+                    added++;
+                }
+            });
+            document.getElementById('bulkCodesInput').value = '';
+            saveDatabase();
+            renderCodesSection();
+            renderLocationGrids();
+            lucide.createIcons();
+            showToast(`${added} código(s) agregado(s) en ${categoria}`);
+        }
+
+        function renderCodesSection() {
+            const list = ensureLoc(currentLoc).codigos;
+            const cats = ['Todos', ...new Set(list.map(c => c.categoria || 'General'))];
+            if (!cats.includes(codeFilter)) codeFilter = 'Todos';
+
+            document.getElementById('codeFilterPills').innerHTML = cats.map(c => `
+                <button type="button" onclick="codeFilter='${escapeHtml(c)}'; renderCodesSection(); lucide.createIcons();" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${codeFilter === c ? 'bg-sky-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+                    ${escapeHtml(c)}
+                </button>
+            `).join('');
+
+            const filtered = list.map((item, idx) => ({ ...item, idx })).filter(i => codeFilter === 'Todos' || i.categoria === codeFilter);
+            const container = document.getElementById('locCodesList');
+            if (!filtered.length) {
+                container.innerHTML = `<p class="text-xs text-slate-400 italic">No hay códigos en esta clasificación.</p>`;
+                return;
+            }
+            container.innerHTML = filtered.map(item => `
+                <div class="inline-flex items-center gap-1.5 pl-2 pr-1 py-1 rounded-xl bg-sky-50 border border-sky-200/90 text-xs">
+                    <span class="px-1.5 py-0.5 rounded-md bg-sky-600 text-white text-[9px] font-bold">${escapeHtml(item.categoria)}</span>
+                    <button type="button" onclick="copyText('${escapeHtml(item.codigo)}', 'Código copiado')" class="font-mono font-bold text-slate-800 hover:text-sky-700 cursor-pointer" title="Clic para copiar">${escapeHtml(item.codigo)}</button>
+                    <button type="button" onclick="deleteCode(${item.idx})" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer" title="Borrar">
+                        <i data-lucide="x" class="w-3 h-3"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function deleteCode(idx) {
+            ensureLoc(currentLoc).codigos.splice(idx, 1);
+            saveDatabase();
+            renderCodesSection();
+            renderLocationGrids();
+            lucide.createIcons();
+            showToast('Código eliminado');
+        }
+
+        // --- Coordinación y Seguimiento ---
+        function renderCoordSection() {
+            const c = ensureLoc(currentLoc).coord;
+            const cards = [
+                { titulo: 'Navisworks federado (NWD)', url: c.navisworks || '#', bg: 'bg-violet-50 border-violet-300', iconBg: 'bg-violet-600', icon: 'layers', badge: 'Destacado' },
+                { titulo: 'Cronograma de la estación', url: c.cronograma || '#', bg: 'bg-white border-sky-200', iconBg: 'bg-sky-600', icon: 'calendar-range', badge: '' },
+                { titulo: 'Reunión de coordinación', url: c.reuniones || '#', bg: 'bg-white border-rose-200', iconBg: 'bg-rose-600', icon: 'video', badge: '' }
+            ];
+            document.getElementById('locCoordGrid').innerHTML = cards.map(item => `
+                <div class="p-3.5 rounded-2xl border ${item.bg} flex items-center gap-3 shadow-sm">
+                    <div class="w-10 h-10 rounded-xl ${item.iconBg} text-white flex items-center justify-center shrink-0 shadow">
+                        <i data-lucide="${item.icon}" class="w-5 h-5"></i>
+                    </div>
+                    <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="min-w-0 flex-1">
+                        <div class="flex items-center gap-1.5">
+                            <p class="text-xs font-extrabold text-slate-900 truncate">${item.titulo}</p>
+                            ${item.badge ? `<span class="px-1.5 py-0.5 rounded bg-violet-200 text-violet-800 text-[9px] font-bold uppercase shrink-0">${item.badge}</span>` : ''}
+                        </div>
+                        <p class="text-[10px] text-slate-500 truncate">${escapeHtml(item.url)}</p>
+                    </a>
+                    <button type="button" onclick="copyText('${escapeHtml(item.url)}', 'Enlace copiado')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-white cursor-pointer shrink-0" title="Copiar">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        // --- Enlaces Clasificables (ACC y OneDrive) ---
+        function addClassifiedLink(e, type) {
+            e.preventDefault();
+            const isAcc = type === 'acc';
+            const titulo = document.getElementById(isAcc ? 'accTitleInput' : 'odTitleInput').value.trim();
+            const url = document.getElementById(isAcc ? 'accUrlInput' : 'odUrlInput').value.trim();
+            const categoria = document.getElementById(isAcc ? 'accCatSelect' : 'odCatSelect').value;
+            if (!titulo || !url) return;
+            const list = isAcc ? ensureLoc(currentLoc).accLinks : ensureLoc(currentLoc).oneDriveLinks;
+            list.push({ titulo, url, categoria });
+            document.getElementById(isAcc ? 'accTitleInput' : 'odTitleInput').value = '';
+            document.getElementById(isAcc ? 'accUrlInput' : 'odUrlInput').value = '';
+            document.getElementById(isAcc ? 'accQuickForm' : 'odQuickForm').classList.add('hidden');
+            saveDatabase();
+            renderClassifiedSection(type);
+            lucide.createIcons();
+            showToast(`Enlace ${isAcc ? 'ACC' : 'OneDrive'} agregado`);
+        }
+
+        function renderClassifiedSection(type) {
+            const isAcc = type === 'acc';
+            const data = ensureLoc(currentLoc);
+            const list = isAcc ? data.accLinks : data.oneDriveLinks;
+            let activeFilter = isAcc ? accFilter : odFilter;
+            const cats = ['Todos', ...new Set(list.map(i => i.categoria || 'General'))];
+            if (!cats.includes(activeFilter)) activeFilter = 'Todos';
+            if (isAcc) accFilter = activeFilter; else odFilter = activeFilter;
+
+            const activePillCls = isAcc ? 'bg-orange-500 text-white shadow-sm' : 'bg-blue-600 text-white shadow-sm';
+            const badgeCls = isAcc ? 'bg-orange-100 text-orange-800' : 'bg-blue-100 text-blue-800';
+            const borderCls = isAcc ? 'border-orange-200/80' : 'border-blue-200/80';
+
+            document.getElementById(isAcc ? 'accFilterPills' : 'odFilterPills').innerHTML = cats.map(c => `
+                <button type="button" onclick="setClassifiedFilter('${type}','${escapeHtml(c)}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${activeFilter === c ? activePillCls : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'}">
+                    ${escapeHtml(c)}
+                </button>
+            `).join('');
+
+            const filtered = list.map((item, idx) => ({ ...item, idx })).filter(i => activeFilter === 'Todos' || i.categoria === activeFilter);
+            const grid = document.getElementById(isAcc ? 'accLinksGrid' : 'odLinksGrid');
+            if (!filtered.length) {
+                grid.innerHTML = `<p class="text-xs text-slate-400 italic col-span-full">No hay enlaces en esta clasificación.</p>`;
+                return;
+            }
+            grid.innerHTML = filtered.map(item => `
+                <div class="p-3 rounded-xl bg-white border ${borderCls} flex items-center justify-between gap-2 shadow-xs">
+                    <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="min-w-0 flex-1 group">
+                        <span class="inline-block px-1.5 py-0.5 rounded ${badgeCls} text-[9px] font-bold mb-1">${escapeHtml(item.categoria)}</span>
+                        <p class="text-xs font-bold text-slate-900 group-hover:text-sky-700 truncate">${escapeHtml(item.titulo)}</p>
+                        <p class="text-[10px] text-slate-400 truncate">${escapeHtml(item.url)}</p>
+                    </a>
+                    <div class="flex items-center gap-0.5 shrink-0">
+                        <button type="button" onclick="copyText('${escapeHtml(item.url)}', 'URL copiada')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-slate-100 cursor-pointer" title="Copiar URL">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button type="button" onclick="deleteClassifiedLink('${type}', ${item.idx})" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer" title="Eliminar">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function setClassifiedFilter(type, cat) {
+            if (type === 'acc') accFilter = cat; else odFilter = cat;
+            renderClassifiedSection(type);
+            lucide.createIcons();
+        }
+
+        function deleteClassifiedLink(type, idx) {
+            const list = type === 'acc' ? ensureLoc(currentLoc).accLinks : ensureLoc(currentLoc).oneDriveLinks;
+            list.splice(idx, 1);
+            saveDatabase();
+            renderClassifiedSection(type);
+            lucide.createIcons();
+            showToast('Enlace eliminado');
+        }
+
+        // --- Arquitectura: PDF e Imágenes ---
+        function addArqByUrl(e) {
+            e.preventDefault();
+            const titulo = document.getElementById('arqUrlTitle').value.trim();
+            const src = document.getElementById('arqUrlInput').value.trim();
+            const tipo = document.getElementById('arqUrlType').value;
+            if (!titulo || !src) return;
+            ensureLoc(currentLoc).arqMedia.unshift({ id: 'm-' + Date.now(), titulo, tipo, src, isLocal: false });
+            document.getElementById('arqUrlTitle').value = '';
+            document.getElementById('arqUrlInput').value = '';
+            document.getElementById('arqUrlForm').classList.add('hidden');
+            saveDatabase();
+            renderArqMediaSection();
+            renderLocationGrids();
+            lucide.createIcons();
+            showToast('Archivo de arquitectura agregado');
+        }
+
+        function handleArqFileUpload(e) {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            if (file.size > 1.5 * 1024 * 1024) {
+                showToast('Aviso: El archivo supera 1.5 MB. Puede llenar el almacenamiento local.');
+            }
+            const reader = new FileReader();
+            reader.onload = ev => {
+                const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+                ensureLoc(currentLoc).arqMedia.unshift({
+                    id: 'm-' + Date.now(),
+                    titulo: file.name,
+                    tipo: isPdf ? 'pdf' : 'image',
+                    src: ev.target.result,
+                    isLocal: true
+                });
+                if (saveDatabase()) {
+                    renderArqMediaSection();
+                    renderLocationGrids();
+                    lucide.createIcons();
+                    showToast('Archivo local guardado');
+                }
+            };
+            reader.readAsDataURL(file);
+            e.target.value = '';
+        }
+
+        function renderArqMediaSection() {
+            const list = ensureLoc(currentLoc).arqMedia;
+            const grid = document.getElementById('arqMediaGrid');
+            if (!list.length) {
+                grid.innerHTML = `<p class="text-xs text-slate-400 italic col-span-full py-2">No hay planos PDF ni imágenes de arquitectura cargados aún.</p>`;
+                return;
+            }
+            grid.innerHTML = list.map((m, idx) => `
+                <div class="rounded-2xl border border-slate-200 bg-slate-50/70 overflow-hidden flex flex-col">
+                    <div class="h-32 bg-slate-200/70 flex items-center justify-center overflow-hidden cursor-pointer relative group" onclick="openMediaViewer(${idx})">
+                        ${m.tipo === 'image'
+                            ? `<img src="${escapeHtml(m.src)}" alt="${escapeHtml(m.titulo)}" class="w-full h-full object-cover group-hover:scale-105 transition">`
+                            : `<div class="flex flex-col items-center gap-1.5 text-rose-600"><i data-lucide="file-text" class="w-10 h-10"></i><span class="text-[10px] font-extrabold uppercase tracking-wider">Documento PDF</span></div>`
+                        }
+                        <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-lg bg-slate-900/75 text-white text-[10px] font-bold opacity-0 group-hover:opacity-100 transition">Ver / Abrir</span>
+                    </div>
+                    <div class="p-3 flex items-center justify-between gap-2 bg-white">
+                        <p class="text-xs font-bold text-slate-800 truncate flex-1">${escapeHtml(m.titulo)}</p>
+                        <div class="flex items-center gap-0.5 shrink-0">
+                            <button type="button" onclick="openMediaViewer(${idx})" class="p-1.5 rounded-lg text-sky-600 hover:bg-sky-50 cursor-pointer" title="Ver / Abrir">
+                                <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                            </button>
+                            ${!m.isLocal ? `<button type="button" onclick="copyText('${escapeHtml(m.src)}', 'Enlace copiado')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-slate-100 cursor-pointer" title="Copiar enlace"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>` : ''}
+                            <button type="button" onclick="deleteArqMedia(${idx})" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer" title="Eliminar">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function deleteArqMedia(idx) {
+            ensureLoc(currentLoc).arqMedia.splice(idx, 1);
+            saveDatabase();
+            renderArqMediaSection();
+            renderLocationGrids();
+            lucide.createIcons();
+            showToast('Archivo eliminado');
+        }
+
+        function openMediaViewer(idx) {
+            const m = ensureLoc(currentLoc).arqMedia[idx];
+            if (!m) return;
+            document.getElementById('mediaViewerTitle').textContent = m.titulo;
+            document.getElementById('mediaViewerOpenTab').href = m.src;
+            const body = document.getElementById('mediaViewerBody');
+            if (m.tipo === 'image') {
+                body.innerHTML = `<img src="${escapeHtml(m.src)}" alt="${escapeHtml(m.titulo)}" class="max-w-full max-h-[75vh] rounded-xl shadow-md">`;
+            } else {
+                body.innerHTML = `<iframe src="${escapeHtml(m.src)}" class="w-full h-[72vh] rounded-xl bg-white border border-slate-200"></iframe>`;
+            }
+            document.getElementById('mediaViewerModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeMediaViewer() {
+            document.getElementById('mediaViewerModal').classList.add('hidden');
+            document.getElementById('mediaViewerBody').innerHTML = '';
+        }
+
+        // =========================================================================
+        // 6. MODAL GESTIÓN / EDITAR LINKS
+        // =========================================================================
+        function openManageModal(defaultLoc = null) {
+            if (defaultLoc) document.getElementById('manageLocSelect').value = defaultLoc;
+            loadManageCoordFields();
+            renderManageGlobalForms();
+            document.getElementById('manageModal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            lucide.createIcons();
+        }
+
+        function closeManageModal() {
+            document.getElementById('manageModal').classList.add('hidden');
+            if (!currentLoc) document.body.style.overflow = '';
+        }
+
+        function loadManageCoordFields() {
+            const loc = document.getElementById('manageLocSelect').value;
+            const c = ensureLoc(loc).coord;
+            document.getElementById('manageNavisUrlInput').value = c.navisworks || '#';
+            document.getElementById('manageCronoUrlInput').value = c.cronograma || '#';
+            document.getElementById('manageReunionUrlInput').value = c.reuniones || '#';
+        }
+
+        function renderManageGlobalForms() {
+            document.getElementById('manageGlobalDocsList').innerHTML = db.globalDocs.map((d, i) => `
+                <div class="flex flex-col sm:flex-row gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200 items-stretch sm:items-center">
+                    <span class="text-xs font-bold text-slate-800 sm:w-56 truncate">${escapeHtml(d.titulo)}</span>
+                    <input type="url" value="${escapeHtml(d.url)}" onchange="updateGlobalDoc(${i}, this.value)" class="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">
+                </div>
+            `).join('');
+        }
+
+        function updateGlobalDoc(idx, url) {
+            db.globalDocs[idx].url = url.trim() || '#';
+            saveDatabase();
+            renderGlobalDocs();
+            lucide.createIcons();
+            showToast('Documento rector actualizado');
+        }
+
+        // =========================================================================
+        // 7. MODAL CONTACTOS
+        // =========================================================================
+        function openContactsModal() {
+            renderContacts();
+            document.getElementById('contactsModal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            lucide.createIcons();
+        }
+
+        function closeContactsModal() {
+            document.getElementById('contactsModal').classList.add('hidden');
+            if (!currentLoc) document.body.style.overflow = '';
+        }
+
+        function renderContacts() {
+            const list = db.contactos || [];
+            document.getElementById('contactsList').innerHTML = list.length ? list.map((c, i) => `
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="text-xs font-bold text-slate-900">${escapeHtml(c.nombre)} ${c.area ? `<span class="text-slate-500 font-normal">· ${escapeHtml(c.area)}</span>` : ''}</p>
+                        <p class="text-[11px] text-sky-700">${escapeHtml(c.email)}</p>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" onclick="copyText('${escapeHtml(c.email)}', 'Correo copiado')" class="p-1.5 rounded-lg text-slate-400 hover:text-sky-700 hover:bg-white cursor-pointer" title="Copiar correo"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
+                        <button type="button" onclick="deleteContact(${i})" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer" title="Eliminar"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                    </div>
+                </div>
+            `).join('') : `<p class="text-xs text-slate-400 italic">No hay contactos registrados.</p>`;
+        }
+
+        function addContact(e) {
+            e.preventDefault();
+            db.contactos.push({
+                nombre: document.getElementById('contactNameInput').value.trim(),
+                area: document.getElementById('contactRoleInput').value.trim(),
+                email: document.getElementById('contactEmailInput').value.trim()
+            });
+            document.getElementById('contactNameInput').value = '';
+            document.getElementById('contactRoleInput').value = '';
+            document.getElementById('contactEmailInput').value = '';
+            saveDatabase();
+            renderContacts();
+            lucide.createIcons();
+            showToast('Contacto agregado');
+        }
+
+        function deleteContact(idx) {
+            db.contactos.splice(idx, 1);
+            saveDatabase();
+            renderContacts();
+            lucide.createIcons();
+            showToast('Contacto eliminado');
+        }
+
+        // =========================================================================
+        // 8. BUSCADOR E INICIALIZACIÓN
+        // =========================================================================
+        function runGlobalSearch(q) {
+            const term = q.trim().toLowerCase();
+            const sec = document.getElementById('searchResultsSection');
+            const clr = document.getElementById('clearSearchBtn');
+            if (!term) { sec.classList.add('hidden'); clr.classList.add('hidden'); return; }
+            clr.classList.remove('hidden');
+            const matches = TODAS_UBICACIONES.filter(loc => {
+                if (loc.toLowerCase().includes(term) || getLocTitle(loc).toLowerCase().includes(term)) return true;
+                const d = ensureLoc(loc);
+                if (d.codigos.some(c => c.codigo.toLowerCase().includes(term) || c.categoria.toLowerCase().includes(term))) return true;
+                if (d.alerta.toLowerCase().includes(term)) return true;
+                return false;
+            });
+            sec.classList.remove('hidden');
+            document.getElementById('searchResultsGrid').innerHTML = matches.length
+                ? matches.map(createLocationCard).join('')
+                : `<p class="text-xs text-white/90 col-span-full">No se encontraron resultados para "${escapeHtml(q)}".</p>`;
+            lucide.createIcons();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderGlobalDocs();
+            renderFavorites();
+            renderLocationGrids();
+            initSectionDragAndDrop();
+            document.getElementById('manageLocSelect').innerHTML = TODAS_UBICACIONES.map(l => `<option value="${l}">${getLocTitle(l)}</option>`).join('');
+            lucide.createIcons();
+
+            const searchInput = document.getElementById('globalSearchInput');
+            searchInput.addEventListener('input', e => runGlobalSearch(e.target.value));
+            document.getElementById('clearSearchBtn').addEventListener('click', () => { searchInput.value = ''; runGlobalSearch(''); });
+
+            document.getElementById('openManageModalBtn').addEventListener('click', () => openManageModal());
+            document.getElementById('modalEditLinksBtn').addEventListener('click', () => { if (currentLoc) openManageModal(currentLoc); });
+            document.getElementById('openContactsModalBtn').addEventListener('click', openContactsModal);
+            document.getElementById('manageLocSelect').addEventListener('change', loadManageCoordFields);
+
+            document.getElementById('saveCoordUrlsBtn').addEventListener('click', () => {
+                const loc = document.getElementById('manageLocSelect').value;
+                ensureLoc(loc).coord = {
+                    navisworks: document.getElementById('manageNavisUrlInput').value.trim() || '#',
+                    cronograma: document.getElementById('manageCronoUrlInput').value.trim() || '#',
+                    reuniones: document.getElementById('manageReunionUrlInput').value.trim() || '#'
+                };
+                saveDatabase();
+                if (currentLoc === loc) renderCoordSection();
+                lucide.createIcons();
+                showToast(`Coordinación de ${loc} actualizada`);
+            });
+
+            document.querySelectorAll('.manage-tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const tab = btn.dataset.manageTab;
+                    document.querySelectorAll('.manage-tab-btn').forEach(b => {
+                        b.className = 'manage-tab-btn px-4 py-2.5 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 cursor-pointer shrink-0';
+                    });
+                    btn.className = 'manage-tab-btn px-4 py-2.5 text-xs font-bold border-b-2 border-indigo-600 text-indigo-700 cursor-pointer shrink-0';
+                    document.getElementById('manageTabCoord').classList.toggle('hidden', tab !== 'coord');
+                    document.getElementById('manageTabGlobal').classList.toggle('hidden', tab !== 'global');
+                    document.getElementById('manageTabBackup').classList.toggle('hidden', tab !== 'backup');
+                });
+            });
+
+            document.getElementById('exportJsonBtn').addEventListener('click', () => {
+                const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'portal_bim_metro_bogota_v7.json';
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast('JSON exportado');
+            });
+
+            document.getElementById('copyDataCodeBtn').addEventListener('click', () => {
+                copyText(JSON.stringify(db, null, 2), 'JSON copiado al portapapeles');
+            });
+
+            document.getElementById('importJsonFileInput').addEventListener('change', e => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = ev => {
+                    try {
+                        const imported = JSON.parse(ev.target.result);
+                        db = { ...JSON.parse(JSON.stringify(INITIAL_DATA)), ...imported };
+                        if (!Array.isArray(db.sectionOrder) || !db.sectionOrder.length) db.sectionOrder = [...DEFAULT_SECTION_ORDER];
+                        if (!db.collapsedSections) db.collapsedSections = {};
+                        saveDatabase();
+                        renderGlobalDocs();
+                        renderFavorites();
+                        renderLocationGrids();
+                        renderManageGlobalForms();
+                        loadManageCoordFields();
+                        lucide.createIcons();
+                        showToast('Respaldo JSON importado');
+                    } catch {
+                        showToast('El archivo JSON no es válido');
+                    }
+                    e.target.value = '';
+                };
+                reader.readAsText(file);
+            });
+
+            document.getElementById('resetDataBtn').addEventListener('click', () => {
+                db = JSON.parse(JSON.stringify(INITIAL_DATA));
+                saveDatabase();
+                renderGlobalDocs();
+                renderFavorites();
+                renderLocationGrids();
+                renderManageGlobalForms();
+                loadManageCoordFields();
+                lucide.createIcons();
+                showToast('Datos restablecidos');
+            });
+
+            document.addEventListener('keydown', e => {
+                if (e.key === 'Escape') {
+                    if (!document.getElementById('mediaViewerModal').classList.contains('hidden')) closeMediaViewer();
+                    else if (!document.getElementById('manageModal').classList.contains('hidden')) closeManageModal();
+                    else if (!document.getElementById('contactsModal').classList.contains('hidden')) closeContactsModal();
+                    else if (!document.getElementById('locationModal').classList.contains('hidden')) closeLocationModal();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
